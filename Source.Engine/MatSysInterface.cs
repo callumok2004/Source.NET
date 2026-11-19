@@ -412,6 +412,47 @@ public class MatSysInterface(IMaterialSystem materials, IServiceProvider service
 	/// <summary>
 	/// Create render targets which mods rely upon to render correctly
 	/// </summary>
+	private void ShutdownWellKnownRenderTargets() {
+#if !SWDS
+		g_PowerOfTwoFBTexture.Shutdown();
+		g_BuildCubemaps16BitTexture.Shutdown();
+
+		g_QuarterSizedFBTexture0.Shutdown();
+		g_QuarterSizedFBTexture1.Shutdown();
+
+		g_TeenyFBTexture0.Shutdown();
+		g_TeenyFBTexture1.Shutdown();
+		g_TeenyFBTexture2.Shutdown();
+		g_FullFrameFBTexture0.Shutdown();
+		g_FullFrameFBTexture1.Shutdown();
+
+		using (MatRenderContextPtr renderContext = new(materials))
+			renderContext.SetNonInteractiveTempFullscreenBuffer(null, MaterialNonInteractiveMode.LevelLoad);
+
+		g_ResolvedFullFrameDepth.Shutdown();
+		g_FullFrameDepth.Shutdown();
+
+		materials.RemoveTextureAlias("_rt_FullFrameDepth");
+
+		g_pSourceVR?.ShutdownRenderTargets();
+
+		if (g_pClientRenderTargets != null)
+			g_pClientRenderTargets.ShutdownClientRenderTargets();
+		else {
+			g_WaterReflectionTexture.Shutdown();
+			g_WaterRefractionTexture.Shutdown();
+			g_CameraTexture.Shutdown();
+		}
+#endif
+	}
+
+	[ConCommand("mat_reset_rendertargets", "Resets all the render targets")]
+	static void mat_reset_rendertargets(in TokenizedCommand args) {
+		MatSysInterface matSys = Singleton<MatSysInterface>();
+		matSys.ShutdownWellKnownRenderTargets();
+		matSys.InitWellKnownRenderTargets();
+	}
+
 	private void InitWellKnownRenderTargets() {
 #if !SWDS
 		if (mat_debugalttab.GetBool())
@@ -424,14 +465,12 @@ public class MatSysInterface(IMaterialSystem materials, IServiceProvider service
 		// YES! DX Level should gate these
 
 		// before we create anything, see if VR mode wants to override the "framebuffer" size
-		// if (UseVR()) {
-		// 	int nWidth, nHeight;
-		// 	g_pSourceVR.GetRenderTargetFrameBufferDimensions(nWidth, nHeight);
-		// 	g_pMaterialSystem.SetRenderTargetFrameBufferSizeOverrides(nWidth, nHeight);
-		// }
-		// else {
+		if (UseVR()) {
+			g_pSourceVR!.GetRenderTargetFrameBufferDimensions(out int width, out int height);
+			materials.SetRenderTargetFrameBufferSizeOverrides(width, height);
+		}
+		else
 			materials.SetRenderTargetFrameBufferSizeOverrides(0, 0);
-		// }
 
 		// Create the render targets upon which mods may rely
 
@@ -466,8 +505,8 @@ public class MatSysInterface(IMaterialSystem materials, IServiceProvider service
 		g_ResolvedFullFrameDepth.Init(CreateResolvedFullFrameDepthTexture());
 
 		// if we're in stereo mode init a render target for VGUI
-		// if (UseVR())
-		// 	g_pSourceVR.CreateRenderTargets(materials);
+		if (UseVR())
+			g_pSourceVR!.CreateRenderTargets(materials);
 
 		// Allow the client to init their own mod-specific render targets
 		if (g_pClientRenderTargets != null)
@@ -1119,6 +1158,30 @@ public class MatSysInterface(IMaterialSystem materials, IServiceProvider service
 	}
 #endif
 
+	[ConCommand("mat_enable_vrmode", "Switches the material system to VR mode (after restart)")]
+	static void mat_enable_vrmode(in TokenizedCommand args) {
+		if (args.ArgC() != 2)
+			return;
+
+		if (g_pSourceVR == null)
+			return;
+
+		ConVarRef mat_vrmode_adapter = new("mat_vrmode_adapter");
+		bool vrMode = args.Arg(1, 0) != 0;
+		if (vrMode) {
+#if WIN32
+			uint vrModeAdapter = g_pSourceVR.GetVRModeAdapter();
+			if (vrModeAdapter == uint.MaxValue)
+				Warning("Unable to get VRModeAdapter from OpenVR. VR mode will not be enabled. Try restarting and then enabling VR again.\n");
+			mat_vrmode_adapter.SetValue((int)vrModeAdapter);
+#else
+			mat_vrmode_adapter.SetValue(0);
+#endif
+		}
+		else
+			mat_vrmode_adapter.SetValue(-1);
+	}
+
 	[ConCommand("mat_savechanges", "saves current video configuration to the registry")]
 	static void mat_savechanges(in TokenizedCommand args) {
 		commandLine.RemoveParm("-safe");
@@ -1187,7 +1250,7 @@ public class MatSysInterface(IMaterialSystem materials, IServiceProvider service
 		WriteVideoConfigInt("ScreenMSAAQuality", config.AAQuality);
 		WriteVideoConfigInt("MotionBlur", config.MotionBlur ? 1 : 0);
 		WriteVideoConfigInt("ShadowDepthTexture", config.ShadowDepthTexture ? 1 : 0);
-		// WriteVideoConfigInt("VRModeAdapter", config.VRModeAdapter);
+		WriteVideoConfigInt("VRModeAdapter", (int)config.VRModeAdapter);
 
 		// WriteVideoConfigString("ScreenMonitorGamma", mat_monitorgamma.GetString());
 
@@ -1262,6 +1325,17 @@ public class MatSysInterface(IMaterialSystem materials, IServiceProvider service
 				config.ShadowDepthTexture = ReadVideoConfigInt("ShadowDepthTexture", 0) != 0;
 			}
 		}
+
+		val = ReadVideoConfigInt("VRModeAdapter", -1);
+		if (val != -1) {
+			val = OverrideVideoConfigFromCommandLine("mat_vrmode_adapter", val);
+
+			ConVarRef conVar = new("mat_vrmode_adapter");
+			if (conVar.IsValid()) {
+				conVar.SetValue(val);
+				config.VRModeAdapter = (uint)ReadVideoConfigInt("VRModeAdapter", -1);
+			}
+		}
 #endif
 	}
 
@@ -1331,6 +1405,11 @@ public class MatSysInterface(IMaterialSystem materials, IServiceProvider service
 		bool lightmapsNeedReloading = materials.OverrideConfig(config, false);
 		if (lightmapsNeedReloading) {
 
+		}
+
+		if (config.VRModeAdapter != uint.MaxValue) {
+			WriteVideoConfigInt("ScreenWindowed", 1);
+			config.SetFlag(MaterialSystem_Config_Flags.Windowed, true);
 		}
 	}
 

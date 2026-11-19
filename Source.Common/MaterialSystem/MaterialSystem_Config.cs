@@ -93,6 +93,8 @@ public class MaterialSystem_Config
 	public bool MotionBlur;
 	public bool SupportFlashlight;
 
+	public uint VRModeAdapter = uint.MaxValue;
+
 	public void SetFlag(MaterialSystem_Config_Flags flag, bool val) {
 		if (val) {
 			Flags |= (uint)flag;

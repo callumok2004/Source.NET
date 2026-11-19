@@ -242,6 +242,10 @@ public class VGui : IVGui
 
 	}
 
+	bool VRMode;
+	public void SetVRMode(bool vrMode) => VRMode = vrMode;
+	public bool GetVRMode() => VRMode;
+
 	public IVGuiInput GetInput() => Input;
 
 	internal bool IsDispatchingMessages() {

@@ -216,6 +216,9 @@ public partial class
 		if (!prediction.InPrediction())  // Let the viewmodel shake at about 10% of the amplitude of the player's view
 			vieweffects.ApplyShake(ref vmorigin, ref vmangles, 0.1f);
 #endif
+
+		if (UseVR())
+			g_ClientVirtualReality.OverrideViewModelTransform(ref vmorigin, ref vmangles, pWeapon != null && pWeapon.ShouldUseLargeViewModelVROverride());
 #endif
 		SetLocalOrigin(in vmorigin);
 		SetLocalAngles(in vmangles);

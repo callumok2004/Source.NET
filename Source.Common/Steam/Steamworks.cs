@@ -88,6 +88,7 @@ public interface ISteamUtils
 	public EUniverse GetConnectedUniverse() => SteamUtils.GetConnectedUniverse();
 	public bool InitFilterText(uint filterOptions = 0) => SteamUtils.InitFilterText(filterOptions);
 	public int FilterText(ETextFilteringContext context, CSteamID sourceSteamID, ReadOnlySpan<char> inputMessage, out string outFilteredText, uint byteSizeOutFilteredText) => SteamUtils.FilterText(context, sourceSteamID, new(inputMessage), out outFilteredText, byteSizeOutFilteredText);
+	public bool IsSteamRunningInVR() => SteamUtils.IsSteamRunningInVR();
 #endif
 }
 public interface ISteamMatchmaking;

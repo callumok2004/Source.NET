@@ -268,6 +268,12 @@ public unsafe class SDL3_LauncherManager : ILauncherManager, IGraphicsProvider
 
 	public void SizeWindow(int width, int tall) => SDL3.SDL_SetWindowSize(window.HardwareHandle, width, tall);
 
+	public int GetDisplayCount() {
+		int count = 0;
+		SDL3.SDL_GetDisplays(&count);
+		return count;
+	}
+
 	public int GetDisplayModeCount(int displayIndex) {
 		int count = 0;
 		SDL_DisplayID* displaysPtr = SDL3.SDL_GetDisplays(&count);

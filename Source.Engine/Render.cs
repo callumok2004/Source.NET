@@ -739,7 +739,8 @@ public partial class Render(
 			throw new NotImplementedException();
 		}
 		else if (viewSetup.ViewToProjectionOverride) {
-			throw new NotImplementedException();
+			viewToProjection = viewSetup.ViewToProjection;
+			MathLib.MatrixBuildPerspectiveZRange(ref viewToProjection, viewSetup.ZNear, viewSetup.ZFar);
 		}
 		else
 			MathLib.MatrixBuildPerspectiveX(ref viewToProjection, viewSetup.FOV, aspectRatio, viewSetup.ZNear, viewSetup.ZFar);
@@ -747,6 +748,15 @@ public partial class Render(
 		MathLib.MatrixMultiply(viewToProjection, worldToView, out worldToProjection);
 
 		return aspectRatio;
+	}
+
+	static readonly Matrix4x4 g_ProjectionToOffset = new(0.5f, 0.0f, 0.0f, 0.5f, 0.0f, -0.5f, 0.0f, 0.5f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f);
+
+	internal static void ComputeWorldToScreenMatrix(out Matrix4x4 worldToScreen, in Matrix4x4 worldToProjection, in ViewSetup viewSetup) {
+		Matrix4x4 offsetToPixels = new(viewSetup.Width, 0.0f, 0.0f, viewSetup.X, 0.0f, viewSetup.Height, 0.0f, viewSetup.Y, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, 1.0f);
+
+		MathLib.MatrixMultiply(in offsetToPixels, in g_ProjectionToOffset, out Matrix4x4 projectionToPixels);
+		MathLib.MatrixMultiply(in projectionToPixels, in worldToProjection, out worldToScreen);
 	}
 
 	private static Matrix4x4 baseRotation;

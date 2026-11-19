@@ -21,6 +21,7 @@ public interface ILauncherManager
 	void GetMouseDelta(out int x, out int y, bool ignoreNextMouseDelta = false);
 
 	void GetNativeDisplayInfo(int nDisplay, out uint width, out uint height, out uint refreshHz);
+	int GetDisplayCount();
 	int GetDisplayModeCount(int displayIndex);
 	void GetDisplayMode(int displayIndex, int modeIndex, out ShaderDisplayMode info);
 	int GetCurrentDisplayIndex();

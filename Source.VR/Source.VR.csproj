@@ -1,0 +1,16 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+	</PropertyGroup>
+	<ItemGroup>
+		<Compile Include="..\Usings\GlobalUsings.cs" Link="Usings/GlobalUsings.cs" />
+		<Compile Include="..\Dependencies\OpenVR\openvr_api.cs" Link="OpenVR/openvr_api.cs" />
+	</ItemGroup>
+	<ItemGroup>
+		<ProjectReference Include="..\Source.Common\Source.Common.csproj" />
+		<ProjectReference Include="..\Dependencies\OpenGL\OpenGL46.csproj" />	</ItemGroup>
+	<ItemGroup>
+		<None Include="$(MSBuildThisFileDirectory)..\Dependencies\OpenVR\win64\openvr_api.dll" Link="openvr_api.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" Condition="'$(IsWindows)'=='true'" />
+		<None Include="$(MSBuildThisFileDirectory)..\Dependencies\OpenVR\linux64\libopenvr_api.so" Link="libopenvr_api.so" CopyToOutputDirectory="PreserveNewest" Visible="false" Condition="'$(IsLinux)'=='true'" />
+	</ItemGroup>
+</Project>

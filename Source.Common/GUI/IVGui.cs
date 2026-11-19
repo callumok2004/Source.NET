@@ -36,6 +36,8 @@ public interface IVGui
 	bool DispatchMessages();
 	void PostMessage(IPanel? to, KeyValues message, IPanel? sender, double delay = 0, MessageItemType type = MessageItemType.TargettingPanel);
 	void Stop();
+	void SetVRMode(bool vrMode);
+	bool GetVRMode();
 	IVGuiInput GetInput();
 	void MarkPanelForDeletion(IPanel? panel);
 	IAnimationController GetAnimationController();

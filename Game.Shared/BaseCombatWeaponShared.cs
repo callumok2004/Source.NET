@@ -344,6 +344,7 @@ public partial class
 
 	public virtual BaseCombatWeapon? GetLastWeapon() => this;
 	public virtual bool IsOverridingViewmodel() => false;
+	public virtual bool ShouldUseLargeViewModelVROverride() => false;
 	public virtual int DrawOverriddenViewmodel(BaseViewModel viewmodel, StudioFlags flags) => 0;
 	public virtual void ViewModelDrawn(BaseViewModel viewmodelflags) { }
 	public virtual int UpdateClientData(BasePlayer player) {

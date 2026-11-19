@@ -4,6 +4,7 @@
 	title	"My Cool Game"
 	title2	""
 	type	multiplayer_only
+	supportsvr	1
 
 	"developer" 		"March"
 	"developer_url"		""

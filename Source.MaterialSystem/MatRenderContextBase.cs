@@ -345,7 +345,7 @@ public abstract class MatRenderContextBase
 	}
 
 	public virtual void PushRenderTargetAndViewport(ITexture? colorTexture, ITexture? depthTexture, int x, int y, int w, int h) {
-		RenderTargetStackElement element = new(colorTexture, depthTexture, x, y, w, h);
+		RenderTargetStackElement element = new(colorTexture, x, y, w, h) { DepthTexture = depthTexture };
 		RenderTargetStack.Push(element);
 		CommitRenderTargetAndViewport();
 	}

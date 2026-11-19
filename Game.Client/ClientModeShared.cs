@@ -112,6 +112,10 @@ public class ClientModeShared : GameEventListener, IClientMode
 
 	public bool ShouldDrawDetailObjects() => true;
 
+	public virtual bool ShouldBlackoutAroundHUD() => enginevgui.IsGameUIVisible();
+
+	public virtual HeadtrackMovementMode ShouldOverrideHeadtrackControl() => HeadtrackMovementMode.NoOverride;
+
 	public void Enable() {
 		IPanel? root = enginevgui.GetPanel(VGuiPanelType.ClientDll);
 

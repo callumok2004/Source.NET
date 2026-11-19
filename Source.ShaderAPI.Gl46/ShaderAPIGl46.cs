@@ -1728,6 +1728,7 @@ public class ShaderAPIGl46 : IShaderAPI, IShaderDevice, IDebugTextureInfo
 
 	private ILauncherManager LauncherManager => services.GetRequiredService<ILauncherManager>();
 	public int GetCurrentAdapter() => LauncherManager.GetCurrentDisplayIndex();
+	public int GetAdapterCount() => LauncherManager.GetDisplayCount();
 	public int GetModeCount(int adapter) => LauncherManager.GetDisplayModeCount(adapter);
 	public void GetModeInfo(int adapter, int mode, out ShaderDisplayMode info) => LauncherManager.GetDisplayMode(adapter, mode, out info);
 
@@ -2474,6 +2475,8 @@ public class ShaderAPIGl46 : IShaderAPI, IShaderDevice, IDebugTextureInfo
 		return true; // TODO
 	}
 
+	public uint GetGLTexture(ShaderAPITextureHandle_t textureHandle) => GetTexture(textureHandle).GetTexture();
+
 	bool TextureIsAllocated(ShaderAPITextureHandle_t texture) => Textures.ContainsKey(texture);
 
 	public unsafe void DeleteTexture(ShaderAPITextureHandle_t handle) {
@@ -2862,8 +2865,15 @@ public class ShaderAPIGl46 : IShaderAPI, IShaderDevice, IDebugTextureInfo
 
 		if (depthTextureHandle == -2)
 			glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_TEXTURE_2D, 0, 0);
-		else if (depthTextureHandle >= 0)
-			glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_TEXTURE_2D, GetGL46Texture(depthTextureHandle), 0);
+		else if (depthTextureHandle >= 0) {
+			ImageFormat depthFormat = GetTexture(depthTextureHandle).Format;
+			if (depthFormat == ImageFormat.NV_DST16 || depthFormat == ImageFormat.NV_DST24) {
+				glFramebufferTexture2D(GL_FRAMEBUFFER, GL_STENCIL_ATTACHMENT, GL_TEXTURE_2D, 0, 0);
+				glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, GetGL46Texture(depthTextureHandle), 0);
+			}
+			else
+				glFramebufferTexture2D(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_TEXTURE_2D, GetGL46Texture(depthTextureHandle), 0);
+		}
 
 		var status = glCheckFramebufferStatus(GL_FRAMEBUFFER);
 		Assert(status == GL_FRAMEBUFFER_COMPLETE, "Framebuffer incomplete");

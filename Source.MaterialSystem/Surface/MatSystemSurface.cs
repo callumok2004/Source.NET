@@ -1605,6 +1605,18 @@ public class MatSystemSurface : IMatSystemSurface
 	ICursor? CurrentCursor;
 	ICursor? CurrentlySetCursor;
 
+	public void SetSoftwareCursor(bool useSoftwareCursor) => EnableSoftwareCursor(useSoftwareCursor);
+
+	void EnableSoftwareCursor(bool enable) {
+		bool wasEnabled = SoftwareCursorActive;
+		SoftwareCursorActive = enable;
+
+		if (!wasEnabled && enable) {
+			if (CursorVisible)
+				CursorSelect((HCursor)CursorCode.Arrow);
+		}
+	}
+
 	private void ActivateCurrentCursor() {
 		if (SoftwareCursorActive) {
 			HideHardwareCursor();
@@ -1621,7 +1633,9 @@ public class MatSystemSurface : IMatSystemSurface
 	}
 
 	private void HideHardwareCursor() {
-		throw new NotImplementedException();
+		CurrentlySetCursor = launcherMgr.GetHardwareCursor((HCursor)CursorCode.None);
+		launcherMgr.SetMouseCursor(CurrentlySetCursor);
+		launcherMgr.SetMouseVisible(false);
 	}
 
 	public bool SetFontGlyphSet(IFont font, ReadOnlySpan<char> windowsFontName, int tall, int weight, int blur, int scanlines, SurfaceFontFlags flags, int rangeMin = 0, int rangeMax = 0) {

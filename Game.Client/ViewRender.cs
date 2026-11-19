@@ -2,6 +2,8 @@ global using static Game.Client.ViewRenderConVars;
 
 using Game.Shared;
 
+using Source.Common.SourceVR;
+
 using Source;
 using Source.Common;
 using Source.Common.Client;
@@ -1550,8 +1552,10 @@ public class SkyboxView : Rendering3dView
 	public override void Draw() {
 		ITexture? rtColor = null;
 		ITexture? rtDepth = null;
-		if (setup.StereoEye != StereoEye.Mono)
-			throw new Exception("No support for multi-stereo-eye yet");
+		if (setup.StereoEye != StereoEye.Mono) {
+			rtColor = g_pSourceVR!.GetRenderTarget((VREye)(setup.StereoEye - 1), WhichRenderTarget.Color);
+			rtDepth = g_pSourceVR.GetRenderTarget((VREye)(setup.StereoEye - 1), WhichRenderTarget.Depth);
+		}
 		DrawInternal(ViewID.Sky3D, true, rtColor, rtDepth);
 	}
 

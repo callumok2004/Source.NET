@@ -223,6 +223,7 @@ public interface ISurface
 	bool IsScreenSizeOverrideActive();
 	void ForceScreenPosOffset(bool active, int x, int y);
 	void ForceScreenSizeOverride(bool active, int w, int h);
+	void SetSoftwareCursor(bool useSoftwareCursor);
 	int DrawColoredText(IFont? font, int x, int y, byte r, byte g, byte b, byte a, ReadOnlySpan<char> text);
 	void DrawColoredTextRect(IFont? font, int x, int y, int w, int h, byte r, byte g, byte b, byte a, ReadOnlySpan<char> text);
 	void DrawString(ReadOnlySpan<char> str, FontDrawType drawType = FontDrawType.Default);

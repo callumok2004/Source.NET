@@ -110,6 +110,7 @@ public interface IRenderView
 	void BeginUpdateLightmaps();
 	void EndUpdateLightmaps();
 	void Push3DView(in ViewSetup viewRender, ClearFlags clearFlags, ITexture? rtColor, Frustum frustum, ITexture? rtDepth);
+	void GetMatricesForView(in ViewSetup view, out Matrix4x4 worldToView, out Matrix4x4 viewToProjection, out Matrix4x4 worldToProjection, out Matrix4x4 worldToPixels);
 	int GetViewEntity();
 	void SetBlend(float blend);
 	float GetBlend();

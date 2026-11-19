@@ -11,6 +11,7 @@ using Source.Common.Hashing;
 using Source.Common.Input;
 using Source.Common.Mathematics;
 
+using System.Numerics;
 using System.Runtime.CompilerServices;
 
 namespace Game.Client;
@@ -285,6 +286,8 @@ public partial class Input(ISurface Surface, IViewRender view, ThirdPersonManage
 		cmd.CommandNumber = sequenceNumber;
 		cmd.TickCount = (int)gpGlobals.TickCount;
 
+		engine.GetViewAngles(out QAngle originalViewangles);
+
 		if (active) {
 			AdjustAngles(inputSampleFrametime);
 			ComputeSideMove(ref cmd);
@@ -312,6 +315,24 @@ public partial class Input(ISurface Surface, IViewRender view, ThirdPersonManage
 			cmd.Buttons |= InButtons.Forward;
 		else if (cmd.ForwardMove < 0)
 			cmd.Buttons |= InButtons.Back;
+
+		if (UseVR()) {
+			C_BasePlayer? player = C_BasePlayer.GetLocalPlayer();
+			if (player != null && player.GetVehicle() == null) {
+				engine.GetViewAngles(out QAngle vrViewangles);
+				Vector3 curMotion = new(cmd.ForwardMove, cmd.SideMove, cmd.UpMove);
+				g_ClientVirtualReality.OverridePlayerMotion((float)inputSampleFrametime, in originalViewangles, in vrViewangles, in curMotion, out QAngle newViewangles, out Vector3 newMotion);
+				engine.SetViewAngles(newViewangles);
+				cmd.ForwardMove = newMotion[0];
+				cmd.SideMove = newMotion[1];
+				cmd.UpMove = newMotion[2];
+				cmd.ViewAngles = newViewangles;
+			}
+			else {
+				g_ClientVirtualReality.GetTorsoRelativeAim(out _, out cmd.ViewAngles);
+				engine.SetViewAngles(cmd.ViewAngles);
+			}
+		}
 
 		cmd.RandomSeed = (int)(MD5Value.PseudoRandom((uint)sequenceNumber) & 0x7fffffff);
 #if GMOD_DLL
@@ -458,6 +479,22 @@ public partial class Input(ISurface Surface, IViewRender view, ThirdPersonManage
 		if (clientMode.CreateMove(frametime, ref cmd)) {
 			engine.SetViewAngles(cmd.ViewAngles);
 			prediction.SetLocalViewAngles(cmd.ViewAngles);
+		}
+
+		if (active && UseVR()) {
+			C_BasePlayer? player = C_BasePlayer.GetLocalPlayer();
+			if (player != null && player.GetVehicle() == null) {
+				engine.GetViewAngles(out QAngle curViewangles);
+				Vector3 curMotion = new(cmd.ForwardMove, cmd.SideMove, cmd.UpMove);
+				g_ClientVirtualReality.OverridePlayerMotion((float)frametime, in originalViewangles, in curViewangles, in curMotion, out QAngle newViewangles, out Vector3 newMotion);
+				engine.SetViewAngles(newViewangles);
+				cmd.ForwardMove = newMotion[0];
+				cmd.SideMove = newMotion[1];
+				cmd.UpMove = newMotion[2];
+
+				cmd.ViewAngles = newViewangles;
+				prediction.SetLocalViewAngles(cmd.ViewAngles);
+			}
 		}
 	}
 	QAngle PreviousViewAngles;

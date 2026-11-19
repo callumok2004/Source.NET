@@ -25,10 +25,14 @@ public class View(Host Host, IEngineVGuiInternal EngineVGui, IMaterialSystem mat
 	}
 
 	private void RenderGuiOnly_NoSwap() {
-		using MatRenderContextPtr renderContext = new(materials);
-		renderContext.ClearBuffers(true, true);
+		if (UseVR() && g_pClientVR != null)
+			g_pClientVR.DrawMainMenu();
+		else {
+			using MatRenderContextPtr renderContext = new(materials);
+			renderContext.ClearBuffers(true, true);
 
-		EngineVGui.Paint(PaintMode.UIPanels | PaintMode.Cursor);
+			EngineVGui.Paint(PaintMode.UIPanels | PaintMode.Cursor);
+		}
 	}
 
 	internal void RenderView() {
@@ -142,6 +146,14 @@ public class RenderView(EngineVGui EngineVGui, Render engineRenderer) : IRenderV
 	public void EndUpdateLightmaps() => engineRenderer.EndUpdateLightmaps();
 
 	public void Push3DView(in ViewSetup viewRender, ClearFlags clearFlags, ITexture? rtColor, Frustum frustum, ITexture? rtDepth) => engineRenderer.Push3DView(in viewRender, clearFlags, rtColor, frustum, rtDepth);
+
+	public void GetMatricesForView(in ViewSetup view, out Matrix4x4 worldToView, out Matrix4x4 viewToProjection, out Matrix4x4 worldToProjection, out Matrix4x4 worldToPixels) {
+		worldToView = default;
+		viewToProjection = default;
+		worldToProjection = default;
+		engineRenderer.ComputeViewMatrices(ref worldToView, ref viewToProjection, ref worldToProjection, in view);
+		Render.ComputeWorldToScreenMatrix(out worldToPixels, in worldToProjection, in view);
+	}
 
 	public int GetViewEntity() => cl.ViewEntity;
 

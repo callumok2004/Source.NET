@@ -1,11 +1,13 @@
 using Microsoft.Extensions.DependencyInjection;
 
+using Source.Common;
 using Source.Common.Commands;
 using Source.Common.Engine;
 using Source.Common.Filesystem;
 using Source.Common.Input;
 using Source.Common.Launcher;
 using Source.Common.MaterialSystem;
+using Source.Common.SourceVR;
 
 using System.Reflection;
 
@@ -88,6 +90,26 @@ public class ClientLauncherAPI(IGame game, IServiceProvider services, Common COM
 		startupInfo = info;
 		Sys.TextMode = info.TextMode;
 		COM.InitFilesystem(info.InitialMod);
+
+		SupportsVR = services.GetRequiredService<ModInfo>().SupportsVR() && services.GetRequiredService<ICommandLine>().CheckParm("-vr");
+		if (SupportsVR) {
+			if (InitVR() && Steam3Client().SteamUtils() != null) {
+				if (Steam3Client().SteamUtils().IsSteamRunningInVR() && g_pSourceVR!.IsHmdConnected()) {
+					uint forceVRAdapterIndex = g_pSourceVR.GetVRModeAdapter();
+					materials.SetAdapter(forceVRAdapterIndex, 0);
+
+					g_pSourceVR.SetShouldForceVRMode();
+				}
+			}
+		}
+	}
+
+	bool SupportsVR;
+
+	bool InitVR() {
+		if (SupportsVR)
+			g_pSourceVR = services.GetService<ISourceVirtualReality>();
+		return g_pSourceVR == null || g_pSourceVR.Init();
 	}
 
 	public IClientLauncherAPI.Result Run() {

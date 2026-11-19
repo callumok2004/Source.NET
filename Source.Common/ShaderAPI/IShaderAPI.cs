@@ -190,6 +190,7 @@ public interface IShaderAPI : IShaderDynamicAPI
 		bool bTexture);
 
 	bool IsTexture(ShaderAPITextureHandle_t textureHandle);
+	uint GetGLTexture(ShaderAPITextureHandle_t textureHandle);
 	bool IsTextureResident(ShaderAPITextureHandle_t textureHandle);
 
 	// Indicates we're going to be modifying this texture

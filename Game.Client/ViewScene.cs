@@ -153,13 +153,10 @@ public static class ViewScene
 	}
 
 	public static bool HudTransform(in Vector3 point, out Vector3 screen) {
-		if (/*UseVR()*/ false) {
-			throw new NotImplementedException(); // todo vr	
-												 //return FrustumTransform(g_ClientVirtualReality.GetHudProjectionFromWorld(), point, screen);
-		}
-		else {
+		if (UseVR())
+			return FrustumTransform(g_ClientVirtualReality.GetHudProjectionFromWorld(), point, out screen);
+		else
 			return FrustumTransform(engine.WorldToScreenMatrix(), point, out screen);
-		}
 	}
 
 	public static void UpdateFullScreenDepthTexture() {

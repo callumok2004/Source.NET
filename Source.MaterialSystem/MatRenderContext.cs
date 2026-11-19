@@ -662,7 +662,9 @@ public class MatRenderContext : MatRenderContextBase, IMatRenderContextInternal
 	}
 
 	public void DrawScreenSpaceRectangle( IMaterial? material, int destX, int destY, int width, int height, float srcTextureX0, float srcTextureY0, float srcTextureX1, float srcTextureY1, int srcTextureWidth, int srcTextureHeight, IClientRenderable? clientRenderable = null, int xDice = 1, int yDice = 1) {
-		throw new NotImplementedException("Incomplete port of IMatRenderContext");
+		material = ((IMaterialInternal)material!).GetRealTimeVersion();
+
+		Singleton<RenderUtils>().DrawScreenSpaceRectangle(material, destX, destY, width, height, srcTextureX0, srcTextureY0, srcTextureX1, srcTextureY1, srcTextureWidth, srcTextureHeight, clientRenderable, xDice, yDice, 0.0f);
 	}
 
 	public void EnableColorCorrection(bool enable) {

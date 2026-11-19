@@ -398,7 +398,7 @@ public class MaterialSystem : IMaterialSystemInternal, IShaderUtil
 	}
 
 	public uint GetDisplayAdapterCount() {
-		throw new NotImplementedException();
+		return (uint)ShaderDevice.GetAdapterCount();
 	}
 
 	public uint GetCurrentAdapter() => (uint)ShaderDevice.GetCurrentAdapter();
@@ -696,7 +696,13 @@ public class MaterialSystem : IMaterialSystemInternal, IShaderUtil
 
 		bool previouslyUsingGraphics = ShaderDevice.IsUsingGraphics();
 
-		bool bOk = ShaderAPI.SetMode(window, GetCurrentAdapter(), info);
+		uint adapter = GetCurrentAdapter();
+		if (config.VRModeAdapter != uint.MaxValue && config.VRModeAdapter < GetDisplayAdapterCount() && !previouslyUsingGraphics) {
+			Adapter = config.VRModeAdapter;
+			adapter = Adapter;
+		}
+
+		bool bOk = ShaderAPI.SetMode(window, adapter, info);
 		if (!bOk)
 			return false;
 
@@ -1884,8 +1890,12 @@ public class MaterialSystem : IMaterialSystemInternal, IShaderUtil
 		throw new NotImplementedException("Incomplete port of IMaterialSystem");
 	}
 
+	uint Adapter;
+	int AdapterFlags;
+
 	public void SetAdapter(uint adapter, int flags) {
-		throw new NotImplementedException("Incomplete port of IMaterialSystem");
+		Adapter = adapter;
+		AdapterFlags = flags;
 	}
 
 	public void SetExcludedTextures(ReadOnlySpan<char> scriptName) {

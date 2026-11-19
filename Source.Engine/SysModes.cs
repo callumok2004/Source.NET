@@ -382,6 +382,11 @@ public class VideoMode_MaterialSystem(Sys Sys, IMaterialSystem materials, IGame 
 		newConfig.VideoMode.Width = mode.Width;
 		newConfig.VideoMode.Height = mode.Height;
 
+		newConfig.SetFlag(MaterialSystem_Config_Flags.VRMode, UseVR() || ShouldForceVRActive());
+
+		if (ShouldForceVRActive())
+			newConfig.VRModeAdapter = materials.GetCurrentAdapter();
+
 #if SWDS
 		newConfig.VideoMode.RefreshRate = 60;
 #else

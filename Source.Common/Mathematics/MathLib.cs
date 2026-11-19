@@ -1392,7 +1392,7 @@ public static class MathLib
 		MatrixBuildPerspectiveZRange(ref dst, zNear, zFar);
 	}
 
-	private static void MatrixBuildPerspectiveZRange(ref Matrix4x4 dst, float znear, float zfar) {
+	public static void MatrixBuildPerspectiveZRange(ref Matrix4x4 dst, float znear, float zfar) {
 		dst[2, 0] = 0.0f;
 		dst[2, 1] = 0.0f;
 		dst[2, 2] = zfar / (znear - zfar);
@@ -3329,6 +3329,27 @@ public static class MathLib
 		m[0, 2] = up.X;
 		m[1, 2] = up.Y;
 		m[2, 2] = up.Z;
+	}
+
+	public static Vector3 GetForward(this in Matrix4x4 m) => new(m[0, 0], m[1, 0], m[2, 0]);
+	public static Vector3 GetLeft(this in Matrix4x4 m) => new(m[0, 1], m[1, 1], m[2, 1]);
+	public static Vector3 GetUp(this in Matrix4x4 m) => new(m[0, 2], m[1, 2], m[2, 2]);
+	public static Vector3 GetTranslation(this in Matrix4x4 m) => new(m[0, 3], m[1, 3], m[2, 3]);
+	public static Matrix3x4 As3x4(this in Matrix4x4 m) => new(m[0, 0], m[0, 1], m[0, 2], m[0, 3], m[1, 0], m[1, 1], m[1, 2], m[1, 3], m[2, 0], m[2, 1], m[2, 2], m[2, 3]);
+
+	public static float AngleDiff(float destAngle, float srcAngle) {
+		float delta;
+
+		delta = (destAngle - srcAngle) % 360.0f;
+		if (destAngle > srcAngle) {
+			if (delta >= 180)
+				delta -= 360;
+		}
+		else {
+			if (delta <= -180)
+				delta += 360;
+		}
+		return delta;
 	}
 
 	public static void GetBasisVectors(this in Matrix4x4 m, out Vector3 forward, out Vector3 left, out Vector3 up) {

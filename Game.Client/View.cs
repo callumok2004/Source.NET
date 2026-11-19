@@ -17,6 +17,7 @@ using Source.Common.Formats.BSP;
 using Source.Common.GUI;
 using Source.Common.MaterialSystem;
 using Source.Common.Mathematics;
+using Source.Common.SourceVR;
 using Source.Engine;
 
 using System.Numerics;
@@ -245,6 +246,29 @@ public class ViewRender : IViewRender
 
 		viewEye.FOVViewmodel = MathF.Abs(clientMode.GetViewModelFOV() - flFOVOffset);
 
+		if (UseVR()) {
+			if (flFOVOffset == 0.0f)
+				g_ClientVirtualReality.ProcessCurrentTrackingState(0.0f);
+			else
+				g_ClientVirtualReality.ProcessCurrentTrackingState(viewEye.FOV);
+
+			HeadtrackMovementMode hmmOverrideMode = clientMode.ShouldOverrideHeadtrackControl();
+			g_ClientVirtualReality.OverrideView(ref View, out _, out _, hmmOverrideMode);
+
+			ViewLeft = View;
+			ViewRight = View;
+			ViewLeft.StereoEye = StereoEye.Left;
+			ViewRight.StereoEye = StereoEye.Right;
+
+			g_ClientVirtualReality.OverrideStereoView(ref View, ref ViewLeft, ref ViewRight);
+		}
+		else {
+			ViewLeft = View;
+			ViewRight = View;
+			ViewLeft.StereoEye = StereoEye.Left;
+			ViewRight.StereoEye = StereoEye.Right;
+		}
+
 		ViewRender.g_VecPrevRenderOrigin = ViewRender.g_VecRenderOrigin;
 		ViewRender.g_VecPrevRenderAngles = ViewRender.g_VecRenderAngles;
 		ViewRender.g_VecRenderOrigin = viewEye.Origin;
@@ -274,17 +298,32 @@ public class ViewRender : IViewRender
 	}
 
 	ViewSetup View = new();
+	ViewSetup ViewLeft = new();
+	ViewSetup ViewRight = new();
 	ViewSetup View2D = new();
 
-	StereoEye GetFirstEye() => StereoEye.Mono;
-	StereoEye GetLastEye() => StereoEye.Mono;
+	StereoEye GetFirstEye() {
+		if (UseVR())
+			return StereoEye.Left;
+		else
+			return StereoEye.Mono;
+	}
+
+	StereoEye GetLastEye() {
+		if (UseVR())
+			return StereoEye.Right;
+		else
+			return StereoEye.Mono;
+	}
+
 	ref ViewSetup GetView(StereoEye eye) {
-		switch (eye) {
-			case StereoEye.Mono:
-				return ref View;
-			default:
-				Assert(false);
-				return ref View;
+		if (eye == StereoEye.Mono)
+			return ref View;
+		else if (eye == StereoEye.Right)
+			return ref ViewRight;
+		else {
+			Assert(eye == StereoEye.Left);
+			return ref ViewLeft;
 		}
 	}
 
@@ -327,9 +366,21 @@ public class ViewRender : IViewRender
 					float engineAspectRatio = engine.GetScreenAspectRatio();
 					viewEye.AspectRatio = (engineAspectRatio > 0.0f) ? engineAspectRatio : ((float)viewEye.Width / (float)viewEye.Height);
 					break;
+				case StereoEye.Right:
+				case StereoEye.Left:
+					g_pSourceVR!.GetViewportBounds((VREye)(eye - 1), out viewEye.X, out viewEye.Y, out viewEye.Width, out viewEye.Height);
+					viewEye.UnscaledWidth = viewEye.Width;
+					viewEye.UnscaledHeight = viewEye.Height;
+					viewEye.UnscaledX = viewEye.X;
+					viewEye.UnscaledY = viewEye.Y;
+					break;
 				default:
-					throw new NotImplementedException("Stereo-eye not yet implemented");
+					Assert(false);
+					break;
 			}
+
+			if (viewEye.AspectRatio <= 0.0f)
+				viewEye.AspectRatio = (float)viewEye.Width / (float)viewEye.Height;
 
 #if GMOD_DLL
 			if (LuaRender.RenderViewID == ViewID.Illegal)
@@ -341,17 +392,37 @@ public class ViewRender : IViewRender
 			bool drawViewModel = true; // todo
 
 			RenderViewInfo flags = 0;
-			if (eye == StereoEye.Mono)
+			if (eye == StereoEye.Mono || eye == StereoEye.Left || g_ClientVirtualReality.ShouldRenderHUDInWorld())
 				flags = RenderViewInfo.DrawHUD;
 
 			if (drawViewModel)
 				flags |= RenderViewInfo.DrawViewmodel;
 
+			if (eye == StereoEye.Right)
+				flags |= RenderViewInfo.SuppressMonitorRendering;
+
 #if GMOD_DLL
 			if (!garrysmod.RenderScene(in viewEye))
 #endif
 				RenderView(in viewEye, clearFlags, flags);
+
+			if (UseVR()) {
+				bool doUndistort = !engine.IsTakingScreenshot();
+
+				if (doUndistort)
+					g_ClientVirtualReality.PostProcessFrame(eye);
+
+				bool inFreezeCam = player != null && player.GetObserverMode() == ObserverMode.FreezeCam;
+
+				if (!inFreezeCam && g_ClientVirtualReality.ShouldRenderHUDInWorld()) {
+					bool translucent = !surface.IsCursorVisible();
+					g_ClientVirtualReality.OverlayHUDQuadWithUndistort(in viewEye, doUndistort, clientMode.ShouldBlackoutAroundHUD(), translucent);
+				}
+			}
 		}
+
+		if (g_ClientVirtualReality.ShouldRenderHUDInWorld())
+			return;
 
 		View2D.X = rect[0].X;
 		View2D.Y = rect[0].Y;
@@ -395,8 +466,9 @@ public class ViewRender : IViewRender
 
 		MatRenderContextPtr renderContext;
 
+		ITexture? saveRenderTarget;
 		using (renderContext = new MatRenderContextPtr(materials)) {
-			ITexture? saveRenderTarget = renderContext.GetRenderTarget();
+			saveRenderTarget = renderContext.GetRenderTarget();
 		}
 
 		g_ClientShadowMgr.AdvanceFrame();
@@ -461,6 +533,9 @@ public class ViewRender : IViewRender
 
 		CleanupMain3DView(in viewRender);
 
+		if (UseVR())
+			saveRenderTarget = g_pSourceVR!.GetRenderTarget((VREye)(viewRender.StereoEye - 1), WhichRenderTarget.Color);
+
 		if ((whatToDraw & RenderViewInfo.DrawHUD) != 0) {
 			int viewWidth = viewRender.UnscaledWidth;
 			int viewHeight = viewRender.UnscaledHeight;
@@ -475,6 +550,30 @@ public class ViewRender : IViewRender
 			bool clear = false;
 			bool paintMainMenu = false;
 			ITexture? pTexture = null;
+			if (UseVR()) {
+				if (g_ClientVirtualReality.ShouldRenderHUDInWorld()) {
+					pTexture = materials.FindTexture("_rt_gui", null, false);
+					if (pTexture != null) {
+						paintMainMenu = true;
+						clear = true;
+						viewX = 0;
+						viewY = 0;
+						viewActualWidth = pTexture.GetActualWidth();
+						viewActualHeight = pTexture.GetActualHeight();
+
+						surface.GetScreenSize(out viewWidth, out viewHeight);
+
+						viewFramebufferX = 0;
+						if (viewRender.StereoEye == StereoEye.Right && saveRenderTarget == null)
+							viewFramebufferX = viewFramebufferWidth;
+						viewFramebufferY = 0;
+					}
+				}
+				else {
+					viewFramebufferX = viewRender.StereoEye == StereoEye.Right ? viewWidth : 0;
+					viewFramebufferY = 0;
+				}
+			}
 
 			using (renderContext = new MatRenderContextPtr(materials)) {
 				if (clear)
@@ -482,9 +581,11 @@ public class ViewRender : IViewRender
 
 				renderContext.PushRenderTargetAndViewport(pTexture, viewX, viewY, viewActualWidth, viewActualHeight);
 
-				// TODO
-				// if (pTexture != null) 
-				// renderContext.OverrideAlphaWriteEnable(true, true);
+				if (pTexture != null)
+					renderContext.OverrideAlphaWriteEnable(true, true);
+
+				if (UseVR())
+					surface.SetFullscreenViewportAndRenderTarget(viewFramebufferX, viewFramebufferY, viewFramebufferWidth, viewFramebufferHeight, saveRenderTarget);
 
 				if (clear) {
 					renderContext.ClearColor4ub(0, 0, 0, 0);
@@ -512,11 +613,24 @@ public class ViewRender : IViewRender
 #if GMOD_DLL
 				((ClientModeShared)clientMode).PostRenderVGui(renderContext.Context);
 #endif
-				if (pTexture != null) {
-					// renderContext.OverrideAlphaWriteEnable(false, true);
-				}
+				if (pTexture != null)
+					renderContext.OverrideAlphaWriteEnable(false, true);
 
 				renderContext.PopRenderTargetAndViewport();
+
+				if (UseVR()) {
+					C_BasePlayer? player = C_BasePlayer.GetLocalPlayer();
+					bool inFreezeCam = player != null && player.GetObserverMode() == ObserverMode.FreezeCam;
+
+					if (!inFreezeCam && g_ClientVirtualReality.ShouldRenderHUDInWorld()) {
+						SetupMain3DView(in viewRender, 0);
+
+						bool translucent = !surface.IsCursorVisible();
+						g_ClientVirtualReality.RenderHUDQuad(clientMode.ShouldBlackoutAroundHUD(), translucent);
+						CleanupMain3DView(in viewRender);
+					}
+				}
+
 				renderContext.Flush();
 			}
 		}
@@ -895,8 +1009,10 @@ public class ViewRender : IViewRender
 
 		ITexture? rtColor = null;
 		ITexture? rtDepth = null;
-		if (viewRender.StereoEye != StereoEye.Mono)
-			throw new NotImplementedException("Non-mono StereoEye not supported");
+		if (viewRender.StereoEye != StereoEye.Mono) {
+			rtColor = g_pSourceVR!.GetRenderTarget((VREye)(viewRender.StereoEye - 1), WhichRenderTarget.Color);
+			rtDepth = g_pSourceVR.GetRenderTarget((VREye)(viewRender.StereoEye - 1), WhichRenderTarget.Depth);
+		}
 
 		render.Push3DView(viewModelSetup, 0, rtColor, GetFrustum(), rtDepth);
 
@@ -965,12 +1081,18 @@ public class ViewRender : IViewRender
 
 	// Needs more work. Mostly just to clear the buffers rn
 	private void SetupMain3DView(in ViewSetup viewRender, ClearFlags clearFlags) {
-		using MatRenderContextPtr renderContext = new(materials);
-		renderContext.ClearColor4ub(0, 0, 0, 255); // FOR DEBUGGING: this used to be 125, 0, 0
-		renderContext.ClearBuffers((clearFlags & ClearFlags.ClearColor) != 0, (clearFlags & ClearFlags.ClearDepth) != 0, (clearFlags & ClearFlags.ClearStencil) != 0);
+		if (viewRender.StereoEye == StereoEye.Mono) {
+			using MatRenderContextPtr renderContext = new(materials);
+			renderContext.ClearColor4ub(0, 0, 0, 255); // FOR DEBUGGING: this used to be 125, 0, 0
+			renderContext.ClearBuffers((clearFlags & ClearFlags.ClearColor) != 0, (clearFlags & ClearFlags.ClearDepth) != 0, (clearFlags & ClearFlags.ClearStencil) != 0);
+		}
 
 		ITexture? rtColor = null;
 		ITexture? rtDepth = null;
+		if (viewRender.StereoEye != StereoEye.Mono) {
+			rtColor = g_pSourceVR!.GetRenderTarget((VREye)(viewRender.StereoEye - 1), WhichRenderTarget.Color);
+			rtDepth = g_pSourceVR.GetRenderTarget((VREye)(viewRender.StereoEye - 1), WhichRenderTarget.Depth);
+		}
 		render.Push3DView(in viewRender, clearFlags, rtColor, GetFrustum(), rtDepth);
 	}
 

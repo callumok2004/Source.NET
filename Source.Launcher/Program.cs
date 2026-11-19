@@ -22,6 +22,7 @@ using Source.Common.Launcher;
 using Source.Common.Physics;
 using Source.Common.ShaderAPI;
 using Source.Common.SoundEmitterSystem;
+using Source.Common.SourceVR;
 using Source.DataCache;
 using Source.Engine;
 using Source.FileSystem;
@@ -33,6 +34,7 @@ using Source.ShaderAPI.Gl46;
 using Source.SoundEmitterSystem;
 using Source.StdShader.Gl46;
 using Source.StudioRender;
+using Source.VR;
 
 using Steamworks;
 
@@ -93,6 +95,7 @@ public class Bootloader : IDisposable
 				.WithKeyedComponent<IHtmlSystem>("html_stub", HTML.Stub.StubSystem.g_pHtmlSystem)
 				#endif
 				.WithComponent<IStudioRender, StudioRenderContext>()
+				.WithComponent<ISourceVirtualReality, SourceVirtualReality>()
 				// Our game DLL's. Server/game impl, client impl, UI impl.
 				.WithGameDLL<ServerGameDLL>()
 				.WithClientDLL<HLClient>()

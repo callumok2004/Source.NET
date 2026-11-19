@@ -42,6 +42,7 @@ public class HLClient(IServiceProvider services, ClientGlobalVariables gpGlobals
 	public static void DLLInit(IServiceCollection services) {
 		services.AddSingleton<IInput, HLInput>();
 		services.AddSingleton<IClientRenderTargets, ClientRenderTargets>();
+		services.AddSingleton<IClientVirtualReality>(g_ClientVirtualReality);
 		services.AddSingleton<ClientEntityList>();
 		services.AddSingleton<IClientEntityList>(x => x.GetRequiredService<ClientEntityList>());
 		services.AddSingleton<BaseEntityList>(x => x.GetRequiredService<ClientEntityList>());
@@ -99,8 +100,8 @@ public class HLClient(IServiceProvider services, ClientGlobalVariables gpGlobals
 		IGameSystem.PostInitAllSystems();
 		get.IntroScreen()!.Update("Finished!", true);
 		get.IntroScreen()!.End();
-		// todo: headtrack
 #endif
+		g_ClientVirtualReality.StartupComplete();
 	}
 
 	public void CreateMove(int sequenceNumber, double inputSampleFrametime, bool active) {

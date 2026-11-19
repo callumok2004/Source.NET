@@ -70,6 +70,7 @@ public interface IShaderDevice
 	bool IsDeactivated();
 	bool IsUsingGraphics();
 	int GetCurrentAdapter();
+	int GetAdapterCount();
 	void Present();
 	void ReacquireResources();
 	void ReleaseResources();
