@@ -1,5 +1,7 @@
 using Steamworks;
 
+using System.Numerics;
+
 namespace Game.Mounts;
 
 public class GameMount
@@ -12,4 +14,6 @@ public class GameMount
 	public bool Bundled { get; init; }
 	public string[] ExtraFolders { get; init; } = [];
 	public BSPProfile BSP { get; init; } = BSPProfile.Default;
+	public Vector3? PlayerView { get; init; }
+	public Vector3? PlayerHullMax { get; init; }
 }

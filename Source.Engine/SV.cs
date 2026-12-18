@@ -140,6 +140,9 @@ public partial class SV(IServiceProvider services, Cbuf Cbuf, ED ED, Host Host, 
 		SendTable[] tables = new SendTable[Constants.MAX_DATATABLES];
 		int numTables = BuildSendTablesArray(classes, tables);
 		EngineSendTable.Init(tables.AsSpan()[..numTables]);
+
+		foreach (ServerClass mountClass in ServerClass.MountClasses)
+			EngineSendTable.InitTable(mountClass.Table);
 	}
 
 	readonly ConVar tv_enable = new("tv_enable", "0", FCvar.Notify, "Activates SourceTV on server.");

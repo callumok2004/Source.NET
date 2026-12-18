@@ -119,7 +119,7 @@ namespace Source.CodeAnalysis.NetworkVars
 				return null;
 
 			return BuildTable(ctx.SemanticModel.Compilation, type, isClient, networkName, tableName, isEntity, isTempEntity, false,
-				NamedValue(ctx.Attributes[0], "NoBase") is bool nb && nb, ct);
+				NamedValue(ctx.Attributes[0], "NoBase") is bool nb && nb, ct, NamedValue(ctx.Attributes[0], "Mount") as string);
 		}
 
 		private static TableModel? GetListTableModel(GeneratorAttributeSyntaxContext ctx, CancellationToken ct) {
@@ -135,7 +135,7 @@ namespace Source.CodeAnalysis.NetworkVars
 		}
 
 		private static TableModel? BuildTable(Compilation compilation, INamedTypeSymbol type, bool isClient, string? networkName, string tableName,
-			bool isEntity, bool isTempEntity, bool plain, bool noBase, CancellationToken ct) {
+			bool isEntity, bool isTempEntity, bool plain, bool noBase, CancellationToken ct, string? mount = null) {
 			string typeDisplay = Display(type);
 			var diagnostics = new List<TableDiagnostic>();
 			var accessors = new List<FieldAccessorModel>();
@@ -528,7 +528,7 @@ namespace Source.CodeAnalysis.NetworkVars
 			}
 			else {
 				sb.Append(indent).Append(baseType == null ? "\tpublic static readonly global::Source.Common.ServerClass ServerClass = new(" : "\tpublic static readonly new global::Source.Common.ServerClass ServerClass = new(").Append(Literal(networkName!)).Append(", ")
-					.Append(tableName).Append(", ").Append(Literal(tableName)).AppendLine(");");
+					.Append(tableName).Append(", ").Append(Literal(tableName)).Append(mount == null ? "" : ", " + Literal(mount)).AppendLine(");");
 				sb.Append(indent).Append(baseType == null ? "\tpublic virtual" : "\tpublic override").AppendLine(" global::Source.Common.ServerClass GetServerClass() => ServerClass;");
 			}
 

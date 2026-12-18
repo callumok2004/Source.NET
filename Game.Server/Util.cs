@@ -49,6 +49,7 @@ public interface IEntityFactoryDictionary
 
 public class CEntityFactory<T> : IEntityFactory where T : BaseEntity, new()
 {
+	public CEntityFactory() { }
 	public CEntityFactory(string classname) {
 		EntityFactoryDictionary().InstallFactory(this, classname);
 	}

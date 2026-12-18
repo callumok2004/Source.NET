@@ -13,6 +13,7 @@ global using GameRulesProxy = Game.Server.GameRulesProxy;
 namespace Game.Server;
 #endif
 
+using Game.Mounts;
 using Game.Shared;
 
 using Source;
@@ -240,7 +241,20 @@ public abstract class
 	public void NetworkStateChanged(IFieldAccessor accessor) {
 		GameRulesProxy.NotifyNetworkStateChanged();
 	}
-	public virtual ViewVectors GetViewVectors() => g_DefaultViewVectors;
+	static GameMount? ViewVectorsMount;
+	static ViewVectors? MountViewVectors;
+
+	public virtual ViewVectors GetViewVectors() {
+		GameMount? mount = GameMounts.Active;
+		if (mount?.PlayerHullMax == null)
+			return g_DefaultViewVectors;
+
+		if (ViewVectorsMount != mount) {
+			ViewVectorsMount = mount;
+			MountViewVectors = new(mount.PlayerView ?? g_DefaultViewVectors.View, g_DefaultViewVectors.HullMin, mount.PlayerHullMax.Value, g_DefaultViewVectors.DuckHullMin, g_DefaultViewVectors.DuckHullMax, g_DefaultViewVectors.DuckView, g_DefaultViewVectors.ObsHullMin, g_DefaultViewVectors.ObsHullMax, g_DefaultViewVectors.DeadViewHeight);
+		}
+		return MountViewVectors!;
+	}
 	public virtual float GetAmmoDamage(BaseEntity? attacker, BaseEntity? victim, int ammoType) {
 		float damage = 0;
 		AmmoDef ammoDef = GetAmmoDef();

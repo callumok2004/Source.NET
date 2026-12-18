@@ -80,7 +80,7 @@ public static class EngineSendTable
 		return crc;
 	}
 
-	private static bool InitTable(SendTable table) {
+	internal static bool InitTable(SendTable table) {
 		if (table.Precalc != null)
 			return true;
 

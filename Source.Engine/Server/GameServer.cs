@@ -1,5 +1,6 @@
 ﻿using Source.Common;
 using Source.Common.Bitbuffers;
+using Game.Mounts;
 using Source.Common.Commands;
 using Source.Common.Engine;
 using Source.Common.Filesystem;
@@ -680,6 +681,8 @@ public class GameServer : BaseServer
 		ServerClasses = 0;
 		ServerClassBits = 0;
 
+		GameMounts.Active = GameMounts.FindMapMount(g_pFileSystem, mapFile);
+		LinkMountClasses();
 		AssignClassIds();
 
 		Common.TimestampedLog("Set up players");
@@ -824,6 +827,22 @@ public class GameServer : BaseServer
 
 	private void InitializeEntityDLLFields(Edict edict) {
 		edict.InitializeEntityDLLFields();
+	}
+
+	private static void LinkMountClasses() {
+		ServerClass? tail = serverGameDLL.GetAllServerClasses();
+		while (tail?.Next != null && tail.Next.Mount == null)
+			tail = tail.Next;
+
+		foreach (ServerClass mountClass in ServerClass.MountClasses) {
+			if (mountClass.Mount == GameMounts.Active?.Folder) {
+				tail!.Next = mountClass;
+				tail = mountClass;
+			}
+		}
+
+		if (tail != null)
+			tail.Next = null;
 	}
 
 	private void AssignClassIds() {

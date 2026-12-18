@@ -15,6 +15,7 @@ namespace Game.Shared;
 public class LinkEntityToClassAttribute : Attribute
 {
 	public string LocalName;
+	public string? Mount;
 	public LinkEntityToClassAttribute(string localName) => LocalName = localName;
 }
 

@@ -47,7 +47,7 @@ public static class MapEntities
 				Error($"CreateEntityByName( {className}, {forceEdictIndex} ) - CreateEdict failed.");
 		}
 
-		IServerNetworkable? network = EntityFactoryDictionary().Create(className);
+		IServerNetworkable? network = MountEntities.Create(className) ?? EntityFactoryDictionary().Create(className);
 		g_pForceAttachEdict = null;
 
 		if (network == null)

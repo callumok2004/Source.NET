@@ -9,6 +9,7 @@ public class NetworkNameAttribute(string name) : Attribute
 	public readonly string Name = name;
 	public string? Table { get; set; }
 	public bool NoBase { get; set; }
+	public string? Mount { get; set; }
 }
 
 [AttributeUsage(AttributeTargets.Field | AttributeTargets.Property, AllowMultiple = false, Inherited = false)]
@@ -91,21 +92,26 @@ public enum NetEncoding
 public class ServerClass
 {
 	public static ServerClass? Head;
+	public static readonly List<ServerClass> MountClasses = [];
 
 	public string NetworkName;
 	public SendTable Table;
 	public ServerClass? Next;
 	public int ClassID;
 	public int InstanceBaselineIndex = INetworkStringTable.INVALID_STRING_INDEX;
-	public ServerClass(string networkName, SendTable table, string? tableName) {
+	public readonly string? Mount;
+	public ServerClass(string networkName, SendTable table, string? tableName, string? mount = null) {
 		NetworkName = networkName;
 		Table = table;
+		Mount = mount;
 		if (tableName != null)
 			table.NetTableName = tableName;
 
 		Next = null;
 		InstanceBaselineIndex = INetworkStringTable.INVALID_STRING_INDEX;
-		if (Head == null) {
+		if (mount != null)
+			MountClasses.Add(this);
+		else if (Head == null) {
 			Head = this;
 			Next = null;
 		}

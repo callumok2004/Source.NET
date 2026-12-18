@@ -95,5 +95,5 @@ public static class Infra
 		}
 	}
 
-	public static readonly GameMount Mount = new() { AppID = (AppId_t)251110, Title = "INFRA", Folder = "infra", Retail = true, BSP = new Map() };
+	public static readonly GameMount Mount = new() { AppID = (AppId_t)251110, Title = "INFRA", Folder = "infra", Retail = true, BSP = new Map(), PlayerView = new(0, 0, 60), PlayerHullMax = new(16, 16, 60) };
 }

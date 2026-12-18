@@ -35,6 +35,7 @@ namespace Source.CodeAnalysis.EntityFactories
 			public string TypeName = "";
 			public string Name = "";
 			public string[] LocalNames = Array.Empty<string>();
+			public string?[] Mounts = Array.Empty<string?>();
 			public string[] Bases = Array.Empty<string>();
 			public bool IsGeneric;
 			public bool IsAbstract;
@@ -44,7 +45,7 @@ namespace Source.CodeAnalysis.EntityFactories
 
 			public bool Equals(Entry? other) =>
 				other != null && TypeName == other.TypeName && Name == other.Name && IsGeneric == other.IsGeneric && IsAbstract == other.IsAbstract
-				&& IsAccessible == other.IsAccessible && Ctor == other.Ctor && LocalNames.SequenceEqual(other.LocalNames)
+				&& IsAccessible == other.IsAccessible && Ctor == other.Ctor && LocalNames.SequenceEqual(other.LocalNames) && Mounts.SequenceEqual(other.Mounts)
 				&& Bases.SequenceEqual(other.Bases) && Equals(Location, other.Location);
 			public override bool Equals(object? obj) => Equals(obj as Entry);
 			public override int GetHashCode() => TypeName.GetHashCode();
@@ -82,12 +83,14 @@ namespace Source.CodeAnalysis.EntityFactories
 			if (!(ctx.TargetSymbol is INamedTypeSymbol type) || type.TypeKind != TypeKind.Class)
 				return null;
 
-			string[] names = ctx.Attributes
+			AttributeData[] links = ctx.Attributes
 				.Where(a => a.ConstructorArguments.Length == 1 && a.ConstructorArguments[0].Value is string)
-				.Select(a => (string)a.ConstructorArguments[0].Value!)
 				.ToArray();
-			if (names.Length == 0)
+			if (links.Length == 0)
 				return null;
+
+			string[] names = links.Select(a => (string)a.ConstructorArguments[0].Value!).ToArray();
+			string?[] mounts = links.Select(a => a.NamedArguments.FirstOrDefault(n => n.Key == "Mount").Value.Value as string).ToArray();
 
 			List<string> bases = new List<string>();
 			for (INamedTypeSymbol? t = type.BaseType; t != null; t = t.BaseType)
@@ -97,6 +100,7 @@ namespace Source.CodeAnalysis.EntityFactories
 				TypeName = type.ToDisplayString(SymbolDisplayFormat.FullyQualifiedFormat),
 				Name = type.Name,
 				LocalNames = names,
+				Mounts = mounts,
 				Bases = bases.ToArray(),
 				IsGeneric = IsGeneric(type),
 				IsAbstract = type.IsAbstract,
@@ -160,8 +164,13 @@ namespace Source.CodeAnalysis.EntityFactories
 				}
 
 				if (side == Side.Server) {
-					foreach (string name in e.LocalNames)
-						body.AppendLine($"\t\tnew {G}Game.CEntityFactory<{e.TypeName}>({Literal(name)});");
+					for (int i = 0; i < e.LocalNames.Length; i++) {
+						string? mount = e.Mounts[i];
+						if (mount != null)
+							body.AppendLine($"\t\t{G}Game.Server.MountEntities.Link<{e.TypeName}>({Literal(mount)}, {Literal(e.LocalNames[i])});");
+						else
+							body.AppendLine($"\t\tnew {G}Game.CEntityFactory<{e.TypeName}>({Literal(e.LocalNames[i])});");
+					}
 					continue;
 				}
 
@@ -176,8 +185,8 @@ namespace Source.CodeAnalysis.EntityFactories
 				else
 					factory = $"static () => new {e.TypeName}()";
 
-				foreach (string name in e.LocalNames)
-					body.AppendLine($"\t\t{G}Game.Client.ClassMap.GetClassMap().Add(typeof({e.TypeName}), {Literal(name)}, {Literal(e.Name)}, {factory});");
+				for (int i = 0; i < e.LocalNames.Length; i++)
+					body.AppendLine($"\t\t{G}Game.Client.ClassMap.GetClassMap().Add(typeof({e.TypeName}), {Literal(e.LocalNames[i])}, {Literal(e.Name)}, {factory});");
 			}
 
 			StringBuilder sb = new StringBuilder();

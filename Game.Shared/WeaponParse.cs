@@ -89,8 +89,12 @@ public static class WeaponParse
 		sprintf(sz, "scripts/weapons/%s.txt").S(weaponName);
 
 		KeyValues keyValues = new KeyValues();
-		if (!keyValues.LoadFromFile(filesystem, sz.SliceNullTerminatedString()))
-			return false;
+		if (!keyValues.LoadFromFile(filesystem, sz.SliceNullTerminatedString())) {
+			sz.Clear();
+			sprintf(sz, "scripts/%s.txt").S(weaponName);
+			if (!keyValues.LoadFromFile(filesystem, sz.SliceNullTerminatedString()))
+				return false;
+		}
 
 		fileInfo.Parse(keyValues, weaponName);
 

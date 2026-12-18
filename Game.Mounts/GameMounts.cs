@@ -8,6 +8,8 @@ namespace Game.Mounts;
 
 public static class GameMounts
 {
+	public static GameMount? Active;
+
 	public static readonly GameMount[] List = [
 		new() { AppID = (AppId_t)220, Title = "Half-Life 2 & Episodes", Folder = "hl2", Retail = true, Bundled = true, ExtraFolders = ["episodic", "ep2", "lostcoast"] },
 		new() { AppID = (AppId_t)240, Title = "Counter-Strike: Source", Folder = "cstrike", Retail = true, Bundled = true },
@@ -49,5 +51,14 @@ public static class GameMounts
 		}
 
 		return BSPProfile.Default;
+	}
+
+	public static GameMount? FindMapMount(IFileSystem fileSystem, ReadOnlySpan<char> mapPath) {
+		foreach (GameMount mount in List) {
+			if (fileSystem.FileExists(mapPath, mount.Folder))
+				return mount;
+		}
+
+		return null;
 	}
 }

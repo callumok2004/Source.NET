@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 	<ItemGroup>
 		<Compile Include="..\Usings\GlobalUsings.cs" Link="Usings/GlobalUsings.cs" />
+		<Compile Remove="Games\*\Entities\**" />
 	</ItemGroup>
 	<ItemGroup>
 		<ProjectReference Include="..\Source.Common\Source.Common.csproj" />
