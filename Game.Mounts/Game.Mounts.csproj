@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<Compile Include="..\Usings\GlobalUsings.cs" Link="Usings/GlobalUsings.cs" />
+	</ItemGroup>
+	<ItemGroup>
+		<ProjectReference Include="..\Source.Common\Source.Common.csproj" />
+	</ItemGroup>
+</Project>

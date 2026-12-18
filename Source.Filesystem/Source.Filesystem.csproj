@@ -7,6 +7,7 @@
 	</ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Source.Common\Source.Common.csproj" />
+    <ProjectReference Include="..\Game.Mounts\Game.Mounts.csproj" />
     <ProjectReference Include="..\Source.VPK\Source.VPK.csproj" />
   </ItemGroup>
 

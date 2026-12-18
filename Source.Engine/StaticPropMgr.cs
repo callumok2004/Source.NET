@@ -487,7 +487,7 @@ public class StaticPropMgrImpl : IStaticPropMgrEngine, IStaticPropMgrClient, ISt
 					}
 				case 7:
 				case 10:
-					if (MapLoadHelper.MapHeader.Version == 21) {
+					if (MapLoadHelper.Profile.UseV21StaticProps(MapLoadHelper.MapHeader.Version)) {
 						StaticPropLumpV10_21 v = default;
 						buf.ReadToStruct(ref v);
 						lump = v;

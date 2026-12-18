@@ -1,5 +1,7 @@
 using CommunityToolkit.HighPerformance;
 
+using Game.Mounts;
+
 using Microsoft.Extensions.DependencyInjection;
 
 using Source.Common;
@@ -29,6 +31,7 @@ public ref struct MapLoadHelper
 	internal static string? MapName;
 	internal static Stream? MapFileHandle;
 	internal static BSPDHeader MapHeader;
+	internal static BSPProfile Profile = BSPProfile.Default;
 	static Host? Host;
 	public static bool Init(Model? model, ReadOnlySpan<char> loadName) {
 		Host = Singleton<Host>();
@@ -57,10 +60,11 @@ public ref struct MapLoadHelper
 			return false;
 		}
 
-		if (MapHeader.Version < BSPFileCommon.MINBSPVERSION || MapHeader.Version > BSPFileCommon.BSPVERSION) {
+		Profile = GameMounts.FindBSPProfile(fileSystem, MapName);
+		if (!Profile.IsValidVersion(MapHeader.Version)) {
 			MapFileHandle.Close();
 			MapFileHandle = null;
-			Host.Error($"MapLoadHelper.Init, map {MapName} has wrong version ({MapHeader.Version} when expecting {BSPFileCommon.BSPVERSION})\n");
+			Host.Error($"MapLoadHelper.Init, map {MapName} has wrong version ({MapHeader.Version} when expecting {Profile.MaxVersion})\n");
 			return false;
 		}
 
@@ -87,6 +91,7 @@ public ref struct MapLoadHelper
 		LoadName = null;
 		MapName = null;
 		memreset(ref MapHeader);
+		Profile = BSPProfile.Default;
 		Map = null;
 	}
 
@@ -763,12 +768,13 @@ public class ModelLoader(IFileSystem fileSystem, Host Host,
 			}
 			else {
 				if (header.Identifier == BSPFileCommon.IDBSPHEADER) {
-					if (header.Version >= BSPFileCommon.MINBSPVERSION && header.Version <= BSPFileCommon.BSPVERSION) {
+					BSPProfile profile = GameMounts.FindBSPProfile(fileSystem, name);
+					if (profile.IsValidVersion(header.Version)) {
 						name.ClampedCopyTo(LastMapFile);
 						return true;
 					}
 					else if (!quiet)
-						Warning($"ModelLoader.Map_IsValid: Map '{name}' bsp version {header.Version}, expecting {BSPFileCommon.MINBSPVERSION} to {BSPFileCommon.BSPVERSION}\n");
+						Warning($"ModelLoader.Map_IsValid: Map '{name}' bsp version {header.Version}, expecting {profile.MinVersion} to {profile.MaxVersion}\n");
 				}
 				else if (!quiet)
 					Warning($"ModelLoader.Map_IsValid: Map '{name}' is not a valid BSP file\n");
@@ -1009,8 +1015,15 @@ public class ModelLoader(IFileSystem fileSystem, Host Host,
 			map.WorldLights = null;
 			return;
 		}
-		map.NumWorldLights = lh.LumpSize / Unsafe.SizeOf<BSPDWorldLight>();
-		map.WorldLights = lh.LoadLumpData<BSPDWorldLight>();
+		BSPDWorldLight[]? lights = MapLoadHelper.Profile != BSPProfile.Default ? MapLoadHelper.Profile.ReadWorldLights(lh.LoadLumpBaseRaw()) : null;
+		if (lights != null) {
+			map.NumWorldLights = lights.Length;
+			map.WorldLights = lights;
+		}
+		else {
+			map.NumWorldLights = lh.LumpSize / Unsafe.SizeOf<BSPDWorldLight>();
+			map.WorldLights = lh.LoadLumpData<BSPDWorldLight>();
+		}
 #if !SWDS
 		if (Render.r_lightcache_zbuffercache.GetInt() != 0) {
 			int zbufSize = map.NumWorldLights * Unsafe.SizeOf<LightZBuffer>();
@@ -1768,6 +1781,14 @@ public class ModelLoader(IFileSystem fileSystem, Host Host,
 
 	private void Mod_LoadPrimitives() {
 		MapLoadHelper lh = new MapLoadHelper(LumpIndex.Primitives);
+		if (MapLoadHelper.Profile != BSPProfile.Default) {
+			BSPMPrimitive[]? prims = MapLoadHelper.Profile.ReadPrimitives(lh.LoadLumpBaseRaw());
+			if (prims != null) {
+				lh.GetMap().Primitives = prims;
+				return;
+			}
+		}
+
 		BSPDPrimitive[] inPrims = lh.LoadLumpData<BSPDPrimitive>();
 		BSPMPrimitive[] outPrims = new BSPMPrimitive[inPrims.Length];
 
@@ -1782,6 +1803,7 @@ public class ModelLoader(IFileSystem fileSystem, Host Host,
 			outPrim.VertCount = inPrim.VertCount;
 		}
 	}
+
 	private void Mod_LoadPrimVerts() {
 		MapLoadHelper lh = new MapLoadHelper(LumpIndex.PrimVerts);
 		BSPDPrimVert[] inPrims = lh.LoadLumpData<BSPDPrimVert>();

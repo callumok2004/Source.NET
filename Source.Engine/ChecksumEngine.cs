@@ -1,3 +1,5 @@
+using Game.Mounts;
+
 using Source.Common.Filesystem;
 using Source.Common.Formats.BSP;
 using Source.Common.Hashing;
@@ -25,8 +27,9 @@ public static class ChecksumEngine
 			return false;
 		}
 
-		if (header.Version < BSPFileCommon.MINBSPVERSION || header.Version > BSPFileCommon.BSPVERSION) {
-			ConMsg($"Map [{fileName}] has incorrect BSP version ({header.Version} should be {BSPFileCommon.BSPVERSION}).\n");
+		BSPProfile profile = GameMounts.FindBSPProfile(g_pFileSystem, fileName);
+		if (!profile.IsValidVersion(header.Version)) {
+			ConMsg($"Map [{fileName}] has incorrect BSP version ({header.Version} should be {profile.MaxVersion}).\n");
 			return false;
 		}
 

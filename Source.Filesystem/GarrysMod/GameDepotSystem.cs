@@ -1,5 +1,7 @@
 ﻿using CommunityToolkit.HighPerformance;
 
+using Game.Mounts;
+
 using Source.Common.Filesystem;
 using Source.Common.Formats.Keyvalues;
 using Source.Common.GarrysMod;
@@ -125,16 +127,20 @@ public class GameDepotSystem : GameDepot.System
 
 	private void LoadMountPrefs() {
 		KeyValues gamedepotsystem = new("gamedepotsystem");
-		if (!gamedepotsystem.LoadFromFile(g_FullFileSystem, "cfg/mountdepots.txt", "MOD"))
+		if (!gamedepotsystem.LoadFromFile(g_FullFileSystem, "cfg/mountdepots.txt", "DEFAULT_WRITE_PATH")) {
+			Save();
 			return;
+		}
+
+		Span<IGameDepotSystem.Information> games = Games.AsSpan();
+		for (int i = 0; i < games.Length; i++)
+			games[i].Enabled = false;
 
 		foreach (KeyValues enabledGame in gamedepotsystem) {
-			if (GamesNameLUT.TryGetValue(enabledGame.Name.Hash(), out int idx)) {
-				ref IGameDepotSystem.Information game = ref Games.AsSpan()[idx];
-				if (enabledGame.GetBool())
-					MountGame(ref game);
-				else
-					UnmountGame(ref game);
+			for (int i = 0; i < games.Length; i++) {
+				ref IGameDepotSystem.Information game = ref games[i];
+				if (strcmp(game.Folder, enabledGame.Name) == 0 && enabledGame.GetBool())
+					game.Enabled = true;
 			}
 		}
 	}
@@ -145,29 +151,22 @@ public class GameDepotSystem : GameDepot.System
 #else
 		Games.Clear();
 
-		KeyValues manifest = new("mountable_games");
-		if (!manifest.LoadFromFile(g_FullFileSystem, "sdn_resource/mountable_game_manifest.txt", "MOD"))
-			return;
-
-		foreach (KeyValues game in manifest) {
-			List<string> extra = [];
-			KeyValues? extraKV = game.FindKey("extra");
-			if (extraKV != null)
-				foreach (KeyValues folder in extraKV)
-					extra.Add(new(folder.GetString()));
-			AppId_t appID = (AppId_t)uint.Parse(game.Name);
+		foreach (GameMount game in GameMounts.List) {
+			bool owned = SteamApps.BIsSubscribedApp(game.AppID);
+			bool installed = owned && SteamApps.BIsAppInstalled(game.AppID) && SteamApps.GetAppInstallDir(game.AppID, out string dir, MAX_PATH) != 0 && dir.Length != 0;
 			Games.Add(new IGameDepotSystem.Information {
-				AppID = appID,
-				Title = new(game.GetString("title")),
-				Folder = new(game.GetString("folder")),
-				Enabled = game.GetBool("mount", false),
-				Retail = game.GetBool("retail", false),
-				Bundled = game.GetBool("bundled", false),
-				ExtraFolders = [.. extra],
-				Installed = SteamApps.BIsAppInstalled(appID)
+				AppID = game.AppID,
+				Title = game.Title,
+				Folder = game.Folder,
+				Enabled = game.Mount,
+				Retail = game.Retail,
+				Bundled = game.Bundled,
+				ExtraFolders = [.. game.ExtraFolders],
+				Owned = owned,
+				Installed = installed
 			});
 
-			GamesNameLUT[game.GetString("folder").Hash()] = Games.Count - 1;
+			GamesNameLUT[game.Folder.Hash()] = Games.Count - 1;
 		}
 #endif
 	}
@@ -186,17 +185,14 @@ public class GameDepotSystem : GameDepot.System
 	public void Save() {
 		KeyValues gamedepotsystem = new("gamedepotsystem");
 
-		if (!gamedepotsystem.LoadFromFile(g_FullFileSystem, "cfg/mountdepots.txt", "MOD"))
-			return;
-
 		Span<IGameDepotSystem.Information> games = Games.AsSpan();
 		for (int i = 0; i < games.Length; i++) {
 			ref IGameDepotSystem.Information game = ref games[i];
-			if (game.Mounted)
-				gamedepotsystem.SetString(game.Folder, "1");
+			if (game.Enabled)
+				gamedepotsystem.SetInt(game.Folder, 1);
 		}
 
-		if (!gamedepotsystem.WriteToFile(g_FullFileSystem, "cfg/mountdepots.txt", "MOD"))
+		if (!gamedepotsystem.WriteToFile(g_FullFileSystem, "cfg/mountdepots.txt", "DEFAULT_WRITE_PATH"))
 			Warning("Could not save cfg/mountdepots.txt!\n");
 	}
 

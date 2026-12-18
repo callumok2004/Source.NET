@@ -179,5 +179,8 @@
     <Project Path="Game.Assets/Game.Assets.csproj">
       <Platform Project="x64" />
     </Project>
+    <Project Path="Game.Mounts/Game.Mounts.csproj">
+      <Platform Project="x64" />
+    </Project>
   </Folder>
 </Solution>

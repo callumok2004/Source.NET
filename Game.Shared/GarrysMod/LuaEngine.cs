@@ -168,9 +168,9 @@ public static partial class LuaEngine
 		int i = 1;
 		foreach (IGameDepotSystem.Information info in list) {
 			LuaTable entry = new(null, 0);
-			entry.SetMember("depot", (int)info.Depot);
+			entry.SetMember("depot", (float)(uint)info.AppID);
 			entry.SetMember("title", info.Title);
-			entry.SetMember("mounted", info.Mounted && info.Owned && info.Installed);
+			entry.SetMember("mounted", info.Enabled && info.Owned && info.Installed);
 			entry.SetMember("installed", info.Installed);
 			entry.SetMember("owned", info.Owned);
 			entry.SetMember("folder", info.Folder);

@@ -11,6 +11,7 @@
 		<ProjectReference Include="..\Source.GUI.Controls\Source.GUI.Controls.csproj" />
 		<ProjectReference Include="..\Source.GUI\Source.GUI.csproj" />
 		<ProjectReference Include="..\Game.Assets\Game.Assets.csproj" />
+		<ProjectReference Include="..\Game.Mounts\Game.Mounts.csproj" />
 	</ItemGroup>
 	<ItemGroup>
 		<PackageReference Include="ppy.SDL3-CS" />
