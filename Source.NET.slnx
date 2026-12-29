@@ -25,6 +25,9 @@
     <Project Path="Source.CodeAnalysis.ConVars/Source.CodeAnalysis.ConVars.csproj">
       <Platform Project="x64" />
     </Project>
+    <Project Path="Source.CodeAnalysis.CopyClear/Source.CodeAnalysis.CopyClear.csproj">
+      <Platform Project="x64" />
+    </Project>
     <Project Path="Source.CodeAnalysis.Lua/Source.CodeAnalysis.Lua.csproj">
       <Platform Project="x64" />
     </Project>

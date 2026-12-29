@@ -12,7 +12,6 @@ using Source.Common.Utilities;
 
 using System.Buffers;
 using System.Collections;
-using System.Collections.Concurrent;
 using System.Collections.Immutable;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
@@ -20,7 +19,6 @@ using System.Drawing;
 using System.Drawing.Imaging;
 using System.IO;
 using System.Reflection;
-using System.Reflection.Emit;
 using System.Runtime;
 using System.Runtime.CompilerServices;
 using System.Runtime.ExceptionServices;
@@ -704,102 +702,21 @@ public static class ClassUtils
 	/// </summary>
 	/// <typeparam name="T"></typeparam>
 	/// <param name="array"></param>
-	public static void ClearInstantiatedReferences<T>(this T[] array) where T : class => ClearInstantiatedReferences(array.AsSpan());
-	public static void ClearInstantiatedReferences<T>(this List<T> array) where T : class => ClearInstantiatedReferences(array.AsSpan());
-	private static readonly ConcurrentDictionary<Type, Action<object>> _clearers = new();
-	private static readonly ConcurrentDictionary<Type, Action<object, object>> _copiers = new();
-	public static void ClearInstantiatedReferences<T>(this Span<T> array) where T : class {
-		Action<object> clearer = _clearers.GetOrAdd(typeof(T), CreateClearer);
-
+	public static void ClearInstantiatedReferences<T>(this T[] array) where T : class, ICopyClear<T> => ClearInstantiatedReferences(array.AsSpan());
+	public static void ClearInstantiatedReferences<T>(this List<T> array) where T : class, ICopyClear<T> => ClearInstantiatedReferences(array.AsSpan());
+	public static void ClearInstantiatedReferences<T>(this Span<T> array) where T : class, ICopyClear<T> {
 		foreach (ref T item in array)
 			if (item == null)
 				item = (T)RuntimeHelpers.GetUninitializedObject(typeof(T));
 			else
-				clearer(item);
+				item.Clear();
 	}
-	public static void ClearInstantiatedReference<T>(this T target) where T : class {
-		Action<object> clearer = _clearers.GetOrAdd(typeof(T), CreateClearer);
-		clearer(target);
-	}
-	public static void CopyInstantiatedReferenceTo<T>(this T source, T dest) where T : class {
-		Action<object, object> copier = _copiers.GetOrAdd(typeof(T), CreateCopier);
-		copier(source, dest);
-	}
-	public static T CloneInstance<T>(this T source) where T : class, new() {
-		Action<object, object> copier = _copiers.GetOrAdd(typeof(T), CreateCopier);
+	public static void ClearInstantiatedReference<T>(this T target) where T : class, ICopyClear<T> => target.Clear();
+	public static void CopyInstantiatedReferenceTo<T>(this T source, T dest) where T : class, ICopyClear<T> => source.CopyTo(dest);
+	public static T CloneInstance<T>(this T source) where T : class, ICopyClear<T>, new() {
 		T dest = new T();
-		copier(source, dest);
+		source.CopyTo(dest);
 		return dest;
-	}
-	public static Action<object> CreateClearer(Type type) {
-		var fields = type.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
-		if (fields.Length == 0)
-			return _ => { }; // nothing to clear
-
-		if (!RuntimeFeature.IsDynamicCodeSupported)
-			return target => {
-				foreach (var field in fields)
-					field.SetValue(target, null);
-			};
-
-		// DynamicMethod signature: void Clear(object target)
-		var dm = new DynamicMethod("Clear_" + type.Name, null, new[] { typeof(object) }, true);
-		var il = dm.GetILGenerator();
-
-		foreach (var field in fields) {
-			il.Emit(OpCodes.Ldarg_0); // load object
-			il.Emit(OpCodes.Castclass, type); // cast to actual type
-
-			if (field.FieldType.IsValueType) {
-				var local = il.DeclareLocal(field.FieldType);
-				il.Emit(OpCodes.Ldloca_S, local);
-				il.Emit(OpCodes.Initobj, field.FieldType);
-				il.Emit(OpCodes.Ldloc, local);
-			}
-			else {
-				il.Emit(OpCodes.Ldnull);
-			}
-
-			il.Emit(OpCodes.Stfld, field);
-		}
-
-		il.Emit(OpCodes.Ret);
-
-		return (Action<object>)dm.CreateDelegate(typeof(Action<object>));
-	}
-	public static Action<object, object> CreateCopier(Type type) {
-		var fields = type.GetFields(BindingFlags.Instance |
-									BindingFlags.Public |
-									BindingFlags.NonPublic);
-
-		if (!RuntimeFeature.IsDynamicCodeSupported)
-			return (source, dest) => {
-				foreach (var field in fields)
-					field.SetValue(dest, field.GetValue(source));
-			};
-
-		var dm = new DynamicMethod("Copy_" + type.Name,
-									 null,
-									 new[] { typeof(object), typeof(object) },
-									 true);
-
-		ILGenerator il = dm.GetILGenerator();
-
-		foreach (var field in fields) {
-			il.Emit(OpCodes.Ldarg_1);
-			il.Emit(OpCodes.Castclass, type);
-
-			il.Emit(OpCodes.Ldarg_0);
-			il.Emit(OpCodes.Castclass, type);
-
-			il.Emit(OpCodes.Ldfld, field);
-
-			il.Emit(OpCodes.Stfld, field);
-		}
-
-		il.Emit(OpCodes.Ret);
-
-		return (Action<object, object>)dm.CreateDelegate(typeof(Action<object, object>));
 	}
 
 
@@ -808,7 +725,7 @@ public static class ClassUtils
 	/// but no constructor etc was ran).
 	/// </summary>
 	/// <returns></returns>
-	public static T[] BlankInstantiatedArray<T>(nuint length) where T : class {
+	public static T[] BlankInstantiatedArray<T>(nuint length) where T : class, ICopyClear<T> {
 		T[] ret = new T[length];
 		ClearInstantiatedReferences(ret);
 		return ret;

@@ -14,7 +14,8 @@ public struct PrecacheUserData
 	public Res Flags;
 }
 
-public class PrecacheItem
+[CopyClear]
+public partial class PrecacheItem
 {
 	public const string MODEL_PRECACHE_TABLENAME = "modelprecache";
 	public const string GENERIC_PRECACHE_TABLENAME = "genericprecache";

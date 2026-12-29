@@ -53,7 +53,8 @@ public struct WRect
 	public int Bottom;
 }
 
-public class HudTexture
+[CopyClear]
+public partial class HudTexture
 {
 	public InlineArray64<char> ShortName;
 	public InlineArray64<char> TextureFile;

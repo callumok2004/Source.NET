@@ -6,7 +6,8 @@ using System.Text;
 
 namespace Source.Common;
 
-public class VCollide
+[CopyClear]
+public partial class VCollide
 {
 	public ushort SolidCount;
 	public bool IsPacked;

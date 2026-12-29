@@ -85,7 +85,8 @@ public struct Voxel
 		=> new Voxel { Raw = (v.Raw >> SPHASH_LEVEL_SKIP) & 0xFFCFF9FFu };
 }
 
-public sealed class SpatialEntityInfo
+[CopyClear]
+public sealed partial class SpatialEntityInfo
 {
 	public Vector3 Min;
 	public Vector3 Max;

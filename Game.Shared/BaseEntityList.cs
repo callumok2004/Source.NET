@@ -3,7 +3,8 @@ using Source.Common;
 
 namespace Game.Shared;
 
-public class EntInfo
+[CopyClear]
+public partial class EntInfo
 {
 	public IHandleEntity? Entity;
 	public int SerialNumber;

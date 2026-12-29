@@ -1,7 +1,8 @@
 ﻿namespace Source.Common;
 
 
-public class GlobalVarsBase
+[CopyClear]
+public partial class GlobalVarsBase
 {
 	private bool isClient;
 	private int timestampNetworkingBase;

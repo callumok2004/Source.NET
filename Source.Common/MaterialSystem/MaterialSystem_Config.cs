@@ -33,7 +33,8 @@ public struct MaterialSystemHardwareIdentifier{
 	public uint DeviceID;
 }
 
-public class MaterialSystem_Config
+[CopyClear]
+public partial class MaterialSystem_Config
 {
 	public UserVideoMode VideoMode;
 	public ImageFormat Format;

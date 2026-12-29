@@ -141,7 +141,8 @@ public enum ModelFlag
 /// <summary>
 /// Analog of model_t
 /// </summary>
-public class Model
+[CopyClear]
+public partial class Model
 {
 	public FileNameHandle_t FileNameHandle;
 	public UtlSymbol StrName;
