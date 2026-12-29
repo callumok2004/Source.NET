@@ -11,6 +11,7 @@ public class CefSystem : IHtmlSystem
 
 	readonly IHtmlSystem Fallback = HTML.Stub.StubSystem.g_pHtmlSystem;
 	bool Initialized;
+	static FileStream? CacheLock;
 
 	readonly List<CefHtmlClient> ActiveClients = [];
 
@@ -25,6 +26,7 @@ public class CefSystem : IHtmlSystem
 		string rootCachePath = Path.Combine(baseDir, "cache", "chromium");
 		if (OperatingSystem.IsWindows() && LowIntegrityLabel.GetLocalAppDataLow() is string localAppDataLow)
 			rootCachePath = Path.Combine(localAppDataLow, "Source.NET", "cache", "chromium");
+		rootCachePath = LockCacheDir(rootCachePath);
 
 		if (OperatingSystem.IsWindows() && !LowIntegrityLabel.Apply(rootCachePath))
 			resourceHandler.Message($"Chromium: failed to set a low integrity label on {rootCachePath}, cookies and storage will not persist.\n");
@@ -156,5 +158,19 @@ public class CefSystem : IHtmlSystem
 			container[keys[i]] = values[i];
 
 		return JSHashMap.Create(container);
+	}
+
+	static string LockCacheDir(string path) {
+		CacheLock?.Dispose();
+		for (int i = 0; i < 16; i++) {
+			string dir = i == 0 ? path : path + i;
+			Directory.CreateDirectory(dir);
+			try {
+				CacheLock = new(Path.Combine(dir, "sdn.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+				return dir;
+			}
+			catch (IOException) { }
+		}
+		return path;
 	}
 }
