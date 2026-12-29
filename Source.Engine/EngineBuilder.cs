@@ -38,14 +38,7 @@ public class EngineBuilder(ICommandLine cmdLine) : ServiceCollection
 	/// <param name="assemblyName"></param>
 	/// <returns></returns>
 	public EngineBuilder WithAssembly(string assemblyName) {
-		if (!assemblyName.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
-			assemblyName += ".dll";
-
-		if (!Path.IsPathFullyQualified(assemblyName))
-			assemblyName = Path.Combine(AppContext.BaseDirectory, assemblyName);
-
-		Assembly.LoadFrom(assemblyName);
-
+		Assembly.Load(assemblyName);
 		return this;
 	}
 	public EngineBuilder WithComponent<I, T>() where T : class, I where I : class {

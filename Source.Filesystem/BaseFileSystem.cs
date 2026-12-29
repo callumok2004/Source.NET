@@ -54,7 +54,7 @@ public partial class BaseFileSystem : IFileSystem
 
 	public BaseFileSystem() {
 		RemoveSearchPaths("EXECUTABLE_PATH");
-		AddSearchPath(Path.GetDirectoryName(System.Reflection.Assembly.GetExecutingAssembly().Location), "EXECUTABLE_PATH", name: PathGroupName.EngineCore);
+		AddSearchPath(Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory), "EXECUTABLE_PATH", name: PathGroupName.EngineCore);
 		AddSearchPath(AppContext.BaseDirectory, "BASE_PATH", name: PathGroupName.EngineCore);
 	}
 

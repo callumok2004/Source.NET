@@ -9,6 +9,19 @@
 	<PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug (Dedicated)|AnyCPU'">
 	  <DefineConstants>$(DefineConstants);DBGFLAG_ASSERT</DefineConstants>
 	</PropertyGroup>
+
+	<!-- dotnet publish Source.Dedicated -c "Release (Dedicated)" -p:SNAot=true -->
+	<PropertyGroup Condition="'$(SNAot)'=='true'">
+		<PublishAot>true</PublishAot>
+		<PublishDir>$(MSBuildThisFileDirectory)..\Build\$(Configuration)-aot\</PublishDir>
+		<TrimMode>partial</TrimMode>
+		<IlcInstructionSet>native</IlcInstructionSet>
+	</PropertyGroup>
+	<ItemGroup Condition="'$(SNAot)'=='true'">
+		<TrimmerRootAssembly Include="Source.VTF" />
+		<RdXmlFile Include="..\Source.Launcher\rd.xml" />
+	</ItemGroup>
+
 	<ItemGroup>
 		<Compile Include="..\Usings\GlobalUsings.cs" Link="Usings/GlobalUsings.cs" />
 	</ItemGroup>

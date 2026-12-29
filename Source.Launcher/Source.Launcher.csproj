@@ -12,6 +12,30 @@
 	<PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug (Dedicated)|AnyCPU'">
 	  <DefineConstants>$(DefineConstants);DBGFLAG_ASSERT</DefineConstants>
 	</PropertyGroup>
+
+	<!-- dotnet publish Source.Launcher -c Release -p:SNAot=true -->
+	<PropertyGroup Condition="'$(SNAot)'=='true'">
+		<PublishAot>true</PublishAot>
+		<PublishDir>$(MSBuildThisFileDirectory)..\Build\$(Configuration)-aot\</PublishDir>
+		<TrimMode>partial</TrimMode>
+		<IlcInstructionSet>native</IlcInstructionSet>
+		<ValidateExecutableReferencesMatchSelfContained>false</ValidateExecutableReferencesMatchSelfContained>
+	</PropertyGroup>
+	<ItemGroup Condition="'$(SNAot)'=='true'">
+		<TrimmerRootAssembly Include="Source.GUI" />
+		<TrimmerRootAssembly Include="Source.GUI.Controls" />
+		<TrimmerRootAssembly Include="Source.VTF" />
+		<TrimmerRootAssembly Include="Game.ServerBrowser" />
+		<RdXmlFile Include="rd.xml" />
+	</ItemGroup>
+	<Target Name="SNCopyCefProcessAot" AfterTargets="Publish" Condition="'$(SNAot)'=='true' And '$(SNClientBuild)'=='true'">
+		<ItemGroup>
+			<SNCefProcessFile Include="$(MSBuildThisFileDirectory)..\Build\$(Configuration)\HTML.CEF.Process*" />
+			<SNCefProcessFile Include="$(MSBuildThisFileDirectory)..\Build\$(Configuration)\Xilium.CefGlue.dll" />
+		</ItemGroup>
+		<Copy SourceFiles="@(SNCefProcessFile)" DestinationFolder="$(PublishDir)" SkipUnchangedFiles="true" />
+	</Target>
+
 	<ItemGroup>
 		<Compile Include="..\Usings\GlobalUsings.cs" Link="Usings/GlobalUsings.cs" />
 	</ItemGroup>

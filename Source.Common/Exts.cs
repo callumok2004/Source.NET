@@ -736,6 +736,12 @@ public static class ClassUtils
 		if (fields.Length == 0)
 			return _ => { }; // nothing to clear
 
+		if (!RuntimeFeature.IsDynamicCodeSupported)
+			return target => {
+				foreach (var field in fields)
+					field.SetValue(target, null);
+			};
+
 		// DynamicMethod signature: void Clear(object target)
 		var dm = new DynamicMethod("Clear_" + type.Name, null, new[] { typeof(object) }, true);
 		var il = dm.GetILGenerator();
@@ -765,6 +771,12 @@ public static class ClassUtils
 		var fields = type.GetFields(BindingFlags.Instance |
 									BindingFlags.Public |
 									BindingFlags.NonPublic);
+
+		if (!RuntimeFeature.IsDynamicCodeSupported)
+			return (source, dest) => {
+				foreach (var field in fields)
+					field.SetValue(dest, field.GetValue(source));
+			};
 
 		var dm = new DynamicMethod("Copy_" + type.Name,
 									 null,
